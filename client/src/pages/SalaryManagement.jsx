@@ -45,11 +45,9 @@ export default function SalaryManagement({ showToast }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Filters
+  // Filters - Mặc định luôn là toàn bộ (startDate = '', endDate = '')
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [quickDate, setQuickDate] = useState('all'); // 'all' | 'today' | 'last7' | 'thisMonth'
-  const [searchUser, setSearchUser] = useState('');
 
   // Modals state
   const [configModalOpen, setConfigModalOpen] = useState(false);
@@ -76,42 +74,11 @@ export default function SalaryManagement({ showToast }) {
     fetchSalaryOverview();
   }, [fetchSalaryOverview]);
 
-  // Handle Quick Date Selection
-  const handleQuickDateSelect = (type) => {
-    setQuickDate(type);
-    const d = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    const today = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-
-    if (type === 'all') {
-      setStartDate('');
-      setEndDate('');
-    } else if (type === 'today') {
-      setStartDate(today);
-      setEndDate(today);
-    } else if (type === 'last7') {
-      const past = new Date();
-      past.setDate(past.getDate() - 6);
-      const pastStr = `${pad(past.getDate())}/${pad(past.getMonth() + 1)}/${past.getFullYear()}`;
-      setStartDate(pastStr);
-      setEndDate(today);
-    } else if (type === 'thisMonth') {
-      const firstDay = `01/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-      setStartDate(firstDay);
-      setEndDate(today);
-    }
-  };
-
-  // Filtered User Summaries - CHỈ HIỂN THỊ NHÂN SỰ ĐƯỢC TÍNH LƯƠNG
+  // CHỈ HIỂN THỊ NHÂN SỰ ĐƯỢC TÍNH LƯƠNG
   const filteredUserSummaries = useMemo(() => {
     if (!data?.userSummaries) return [];
-    const eligibleOnly = data.userSummaries.filter(u => u.isSalaryEligible);
-    if (!searchUser.trim()) return eligibleOnly;
-    const q = searchUser.trim().toLowerCase();
-    return eligibleOnly.filter(
-      u => u.name?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)
-    );
-  }, [data?.userSummaries, searchUser]);
+    return data.userSummaries.filter(u => u.isSalaryEligible);
+  }, [data?.userSummaries]);
 
   return (
     <div className="orders-container salary-management-page">
@@ -147,55 +114,22 @@ export default function SalaryManagement({ showToast }) {
         </div>
       </div>
 
-      {/* Filter Toolbar - Tinh gọn, chỉ lọc theo Ngày Giao Hàng */}
+      {/* Filter Toolbar - Tinh gọn, chỉ lọc theo Ngày Giao Hàng (Mặc định toàn bộ) */}
       <div className="salary-filter-bar">
         <div className="salary-filter-row">
-          {/* Quick Date Pills */}
-          <div className="salary-quick-pills-wrap">
-            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', flexShrink: 0 }}>
+          <div className="salary-filter-title-group" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Calendar size={16} color="var(--primary)" />
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-main)' }}>
               Khoảng ngày giao:
             </span>
-            <div className="quick-date-pills" style={{ display: 'flex', gap: 6, flexWrap: 'nowrap' }}>
-              <button
-                type="button"
-                className={`date-pill ${quickDate === 'all' && !startDate && !endDate ? 'active' : ''}`}
-                onClick={() => handleQuickDateSelect('all')}
-              >
-                Toàn bộ
-              </button>
-              <button
-                type="button"
-                className={`date-pill ${quickDate === 'today' ? 'active' : ''}`}
-                onClick={() => handleQuickDateSelect('today')}
-              >
-                Hôm nay
-              </button>
-              <button
-                type="button"
-                className={`date-pill ${quickDate === 'last7' ? 'active' : ''}`}
-                onClick={() => handleQuickDateSelect('last7')}
-              >
-                7 ngày qua
-              </button>
-              <button
-                type="button"
-                className={`date-pill ${quickDate === 'thisMonth' ? 'active' : ''}`}
-                onClick={() => handleQuickDateSelect('thisMonth')}
-              >
-                Tháng này
-              </button>
-            </div>
           </div>
 
           {/* Date Range Picker */}
-          <div className="date-range-picker" title="Lọc dữ liệu theo khoảng ngày giao hàng">
+          <div className="date-range-picker" title="Lọc dữ liệu theo khoảng ngày giao hàng (bỏ trống để xem toàn bộ)">
             <DatePicker
               label="Từ:"
               value={startDate}
-              onChange={(dmy) => {
-                setStartDate(dmy);
-                setQuickDate('custom');
-              }}
+              onChange={(dmy) => setStartDate(dmy)}
               clearable={false}
               placeholder="dd/mm/yyyy"
             />
@@ -204,10 +138,7 @@ export default function SalaryManagement({ showToast }) {
               label="Đến:"
               icon={false}
               value={endDate}
-              onChange={(dmy) => {
-                setEndDate(dmy);
-                setQuickDate('custom');
-              }}
+              onChange={(dmy) => setEndDate(dmy)}
               clearable={false}
               placeholder="dd/mm/yyyy"
             />
@@ -218,9 +149,8 @@ export default function SalaryManagement({ showToast }) {
                 onClick={() => {
                   setStartDate('');
                   setEndDate('');
-                  setQuickDate('all');
                 }}
-                title="Xóa lọc khoảng ngày"
+                title="Xóa lọc khoảng ngày, xem toàn bộ"
               >
                 <X size={12} />
               </button>
@@ -229,42 +159,42 @@ export default function SalaryManagement({ showToast }) {
         </div>
       </div>
 
-      {/* KPI Cards Strip */}
-      <div className="orders-summary-bar" style={{ padding: 0, background: 'transparent', border: 'none', boxShadow: 'none' }}>
+      {/* KPI Cards Strip - Luôn cố định trên 1 dòng duy nhất trên mọi màn hình */}
+      <div className="orders-summary-bar salary-summary-bar" style={{ padding: 0, background: 'transparent', border: 'none', boxShadow: 'none' }}>
         <div className="summary-stats-grid salary-kpi-grid">
-          {/* Card 1: Tổng tiền thực nhận (căn cứ chia tỷ lệ) */}
+          {/* Card 1: Tiền Thực Nhận */}
           <div className="summary-stat-chip">
             <div className="summary-stat-icon paid" style={{ background: 'var(--primary-subtle)', color: 'var(--primary)' }}>
               <Wallet size={18} />
             </div>
             <div className="summary-stat-info">
-              <span className="summary-stat-label">Tiền Thực Nhận (Chia %)</span>
+              <span className="summary-stat-label">Tiền Thực Nhận</span>
               <span className="summary-stat-value" style={{ color: 'var(--primary)' }}>
                 {loading ? '...' : formatMoney(data?.kpis?.totalActualReceived || 0)}
               </span>
             </div>
           </div>
 
-          {/* Card 2: Vốn & Chi Phí (chia đều) */}
+          {/* Card 2: Vốn & Chi Phí */}
           <div className="summary-stat-chip">
             <div className="summary-stat-icon" style={{ background: '#fff7ed', color: '#c2410c' }}>
               <Tag size={18} />
             </div>
             <div className="summary-stat-info">
-              <span className="summary-stat-label">Vốn &amp; Chi Phí (Chia Đều)</span>
+              <span className="summary-stat-label">Vốn &amp; Chi Phí</span>
               <span className="summary-stat-value" style={{ color: '#c2410c' }}>
                 {loading ? '...' : formatMoney(data?.kpis?.totalCost || 0)}
               </span>
             </div>
           </div>
 
-          {/* Card 3: Tổng lợi nhuận ròng */}
+          {/* Card 3: Lợi Nhuận Ròng */}
           <div className="summary-stat-chip">
             <div className="summary-stat-icon orders" style={{ background: 'var(--status-ready-bg)', color: 'var(--status-ready-text)' }}>
               <TrendingUp size={18} />
             </div>
             <div className="summary-stat-info">
-              <span className="summary-stat-label">Tổng Lợi Nhuận Ròng</span>
+              <span className="summary-stat-label">Lợi Nhuận Ròng</span>
               <span className="summary-stat-value" style={{ color: (data?.kpis?.totalProfit || 0) >= 0 ? 'var(--status-completed-text)' : '#e11d48' }}>
                 {loading ? '...' : formatMoney(data?.kpis?.totalProfit || 0)}
               </span>
@@ -285,25 +215,6 @@ export default function SalaryManagement({ showToast }) {
               Tiền chia từ thực nhận các ngày trừ vốn &amp; chi phí chia đều để ra lương thực lĩnh
             </p>
           </div>
-
-          {/* Search box */}
-          <div className="salary-search-box">
-            <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-            <input
-              type="text"
-              placeholder="Tìm nhân sự..."
-              value={searchUser}
-              onChange={e => setSearchUser(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '7px 10px 7px 30px',
-                borderRadius: 8,
-                border: '1px solid var(--border-color)',
-                fontSize: 13,
-                background: 'var(--bg-surface)'
-              }}
-            />
-          </div>
         </div>
 
         {/* User Cards Grid */}
@@ -314,7 +225,7 @@ export default function SalaryManagement({ showToast }) {
                 key={user.id}
                 style={{
                   background: 'var(--bg-surface)',
-                  border: user.isSalaryEligible ? '1.5px solid var(--primary)' : '1px solid var(--border-color)',
+                  border: '1.5px solid var(--primary)',
                   borderRadius: 12,
                   padding: 16,
                   boxShadow: 'var(--shadow-sm)',
@@ -326,62 +237,25 @@ export default function SalaryManagement({ showToast }) {
                   gap: 12
                 }}
               >
-                {/* User Header */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div className="user-avatar-tiny" style={{ width: 40, height: 40, fontSize: 16 }}>
-                      {user.avatar ? (
-                        <img src={user.avatar} alt={user.name} />
-                      ) : (
-                        <span>{user.name?.charAt(0).toUpperCase() || 'U'}</span>
-                      )}
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-main)' }}>
-                        {user.name}
-                      </div>
-                      <span
-                        className={`role-badge role-${user.role}`}
-                        style={{ fontSize: 10.5, padding: '2px 8px', borderRadius: 10, display: 'inline-block', marginTop: 2 }}
-                      >
-                        {user.role === 'admin' ? 'Admin' : user.role === 'manager' ? 'Quản lý' : 'Nhân viên'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div>
-                    {user.isSalaryEligible ? (
-                      <span
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 600,
-                          color: 'var(--status-completed-text)',
-                          background: 'var(--status-completed-bg)',
-                          border: '1px solid var(--status-completed-border)',
-                          padding: '3px 8px',
-                          borderRadius: 12,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 3
-                        }}
-                      >
-                        <CheckCircle2 size={11} /> Có tính lương
-                      </span>
+                {/* User Header - Đã loại bỏ badge "Có tính lương" vì chỉ người có tính lương mới hiển thị */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div className="user-avatar-tiny" style={{ width: 40, height: 40, fontSize: 16 }}>
+                    {user.avatar ? (
+                      <img src={user.avatar} alt={user.name} />
                     ) : (
-                      <span
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 500,
-                          color: 'var(--text-muted)',
-                          background: 'var(--bg-app)',
-                          border: '1px solid var(--border-color)',
-                          padding: '3px 8px',
-                          borderRadius: 12
-                        }}
-                      >
-                        Không tính lương
-                      </span>
+                      <span>{user.name?.charAt(0).toUpperCase() || 'U'}</span>
                     )}
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {user.name}
+                    </div>
+                    <span
+                      className={`role-badge role-${user.role}`}
+                      style={{ fontSize: 10.5, padding: '2px 8px', borderRadius: 10, display: 'inline-block', marginTop: 2 }}
+                    >
+                      {user.role === 'admin' ? 'Admin' : user.role === 'manager' ? 'Quản lý' : 'Nhân viên'}
+                    </span>
                   </div>
                 </div>
 
@@ -420,8 +294,8 @@ export default function SalaryManagement({ showToast }) {
                     <div style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 5 }}>
                       <Tag size={12} color="#c2410c" /> <span>Trừ vốn &amp; chi phí (chia đều):</span>
                     </div>
-                    <div style={{ fontWeight: 700, color: user.isSalaryEligible && (user.totalCostDeduction || 0) > 0 ? '#c2410c' : 'var(--text-muted)' }}>
-                      {user.isSalaryEligible ? `-${formatMoney(user.totalCostDeduction || 0)}` : '0 đ'}
+                    <div style={{ fontWeight: 700, color: (user.totalCostDeduction || 0) > 0 ? '#c2410c' : 'var(--text-muted)' }}>
+                      -{formatMoney(user.totalCostDeduction || 0)}
                     </div>
                   </div>
 
@@ -443,7 +317,7 @@ export default function SalaryManagement({ showToast }) {
                         <DollarSign size={13} /> Thực Lĩnh Kỳ Này
                       </div>
                       <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 1 }}>
-                        {user.isSalaryEligible ? 'Đã trừ chi phí chia đều' : 'Chưa tham gia'}
+                        Đã trừ chi phí chia đều
                       </div>
                     </div>
                     <div
@@ -453,7 +327,7 @@ export default function SalaryManagement({ showToast }) {
                         color: user.totalSalary >= 0 ? 'var(--primary)' : '#e11d48'
                       }}
                     >
-                      {user.isSalaryEligible ? formatMoney(user.totalSalary) : '0 đ'}
+                      {formatMoney(user.totalSalary)}
                     </div>
                   </div>
                 </div>
@@ -689,6 +563,11 @@ export default function SalaryManagement({ showToast }) {
                         </strong>
                       </div>
                     ))}
+                  {day.allocations.filter(a => a.isParticipating).length === 0 && (
+                    <span style={{ fontSize: 11.5, color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                      Chưa có ai nhận
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
