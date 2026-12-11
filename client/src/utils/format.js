@@ -7,6 +7,13 @@ export function formatMoney(amount) {
   return new Intl.NumberFormat('vi-VN').format(amount) + ' đ';
 }
 
+export function formatSignedMoney(amount) {
+  const num = Number(amount) || 0;
+  if (num < 0) return `-${formatMoney(Math.abs(num))}`;
+  if (num > 0) return `+${formatMoney(num)}`;
+  return formatMoney(0);
+}
+
 export function formatDate(dateStr) {
   if (!dateStr) return '—';
   return dateStr;

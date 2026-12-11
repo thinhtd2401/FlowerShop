@@ -27,10 +27,11 @@ import {
   Sparkles,
   Info,
   Loader2,
-  Tag
+  Tag,
+  Package
 } from 'lucide-react';
 import { salaryApi } from '../api';
-import { formatMoney } from '../utils/format';
+import { formatMoney, formatSignedMoney } from '../utils/format';
 import DatePicker from '../components/UI/DatePicker';
 import SalaryConfigModal from '../components/Modals/SalaryConfigModal';
 import DailyAllocationModal from '../components/Modals/DailyAllocationModal';
@@ -94,7 +95,7 @@ export default function SalaryManagement({ showToast }) {
                 Quản Lý &amp; Bảng Lương
               </h2>
               <p style={{ margin: '2px 0 0', fontSize: 13, color: 'var(--text-muted)' }}>
-                Tính lương theo tỷ lệ tiền thực nhận theo ngày giao hàng, trừ vốn &amp; chi phí chia đều cho từng người
+                Chi phí ngày = Số bó hoàn thành × Giá TB/bó. Lương ngày chia theo tỷ lệ % của (Tiền thực nhận − Chi phí ngày)
               </p>
             </div>
           </div>
@@ -203,16 +204,62 @@ export default function SalaryManagement({ showToast }) {
         </div>
       </div>
 
+      {/* Average Cost Per Bouquet Info Banner */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 10,
+          padding: '10px 14px',
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-color)',
+          borderRadius: 10,
+          fontSize: 12.5,
+          color: 'var(--text-muted)'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <Package size={15} color="var(--primary)" style={{ flexShrink: 0 }} />
+          <span>
+            Tổng bó hoàn thành:{' '}
+            <strong style={{ color: 'var(--text-main)' }}>
+              {loading ? '...' : `${data?.kpis?.totalCompletedBouquets || 0} bó`}
+            </strong>
+          </span>
+          <span style={{ color: 'var(--border-color)' }}>•</span>
+          <span>
+            Giá TB mỗi bó:{' '}
+            <strong style={{ color: '#c2410c' }}>
+              {loading ? '...' : formatMoney(data?.kpis?.avgCostPerBouquet || 0)}
+            </strong>
+            <span style={{ marginLeft: 4, fontSize: 11.5 }}>
+              (= Tổng vốn &amp; chi phí / Tổng bó hoàn thành)
+            </span>
+          </span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <DollarSign size={14} color="var(--primary)" style={{ flexShrink: 0 }} />
+          <span>
+            Tổng lương kỳ:{' '}
+            <strong style={{ color: (data?.kpis?.totalSalaryAllocated || 0) >= 0 ? 'var(--primary)' : '#e11d48' }}>
+              {loading ? '...' : formatMoney(data?.kpis?.totalSalaryAllocated || 0)}
+            </strong>
+          </span>
+        </div>
+      </div>
+
       {/* SECTION 1: TỔNG QUAN LƯƠNG & HIỆU SUẤT TỪNG NGƯỜI */}
       <div>
         <div className="salary-section-header">
           <div>
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
               <UserCheck size={18} color="var(--primary)" />
-              <span>Tổng Quan Lương &amp; Bóc Tách Chi Phí Từng Người</span>
+              <span>Tổng Quan Lương Từng Người</span>
             </h3>
             <p style={{ margin: '2px 0 0', fontSize: 12.5, color: 'var(--text-muted)' }}>
-              Tiền chia từ thực nhận các ngày trừ vốn &amp; chi phí chia đều để ra lương thực lĩnh
+              Tổng tiền lương trong kỳ bằng tổng tiền lương chia theo từng ngày (đã tính trên thực nhận − chi phí ngày)
             </p>
           </div>
         </div>
@@ -279,27 +326,17 @@ export default function SalaryManagement({ showToast }) {
                     </div>
                   </div>
 
-                  {/* Hàng 2: Tiền chia theo thực nhận */}
+                  {/* Hàng 2: Số ngày tham gia trong kỳ */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-app)', padding: '6px 10px', borderRadius: 8, fontSize: 12 }}>
                     <div style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 5 }}>
-                      <Wallet size={12} color="var(--primary)" /> <span>Chia theo thực nhận (%):</span>
+                      <Calendar size={12} color="var(--primary)" /> <span>Số ngày có lương:</span>
                     </div>
-                    <div style={{ fontWeight: 700, color: 'var(--primary)' }}>
-                      +{formatMoney(user.totalReceivedShare || 0)}
+                    <div style={{ fontWeight: 600, color: 'var(--text-main)' }}>
+                      {user.participatingDaysCount || 0} ngày
                     </div>
                   </div>
 
-                  {/* Hàng 3: Trừ vốn & chi phí chia đều */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-app)', padding: '6px 10px', borderRadius: 8, fontSize: 12 }}>
-                    <div style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 5 }}>
-                      <Tag size={12} color="#c2410c" /> <span>Trừ vốn &amp; chi phí (chia đều):</span>
-                    </div>
-                    <div style={{ fontWeight: 700, color: (user.totalCostDeduction || 0) > 0 ? '#c2410c' : 'var(--text-muted)' }}>
-                      -{formatMoney(user.totalCostDeduction || 0)}
-                    </div>
-                  </div>
-
-                  {/* Hàng 4: Thực lĩnh cuối cùng */}
+                  {/* Hàng 3: Thực lĩnh cuối cùng = Tổng lương các ngày */}
                   <div
                     style={{
                       display: 'flex',
@@ -317,7 +354,7 @@ export default function SalaryManagement({ showToast }) {
                         <DollarSign size={13} /> Thực Lĩnh Kỳ Này
                       </div>
                       <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 1 }}>
-                        Đã trừ chi phí chia đều
+                        Tổng lương các ngày trong kỳ
                       </div>
                     </div>
                     <div
@@ -343,10 +380,10 @@ export default function SalaryManagement({ showToast }) {
           <div>
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
               <Calendar size={18} color="var(--primary)" />
-              <span>Nhật Ký Thực Nhận &amp; Tỷ Lệ Chia Lương Từng Ngày</span>
+              <span>Nhật Ký Lương &amp; Chi Phí Bó Hoa Từng Ngày</span>
             </h3>
             <p style={{ margin: '2px 0 0', fontSize: 12.5, color: 'var(--text-muted)' }}>
-              Tiền thực nhận trong ngày được chia theo tỷ lệ %. Vốn &amp; chi phí sẽ được trừ chia đều ở bảng tổng quan
+              Chi phí ngày = Số bó hoàn thành × Giá TB/bó. Lương ngày phân bổ theo tỷ lệ % của (Tiền thực nhận − Chi phí ngày)
             </p>
           </div>
         </div>
@@ -358,19 +395,20 @@ export default function SalaryManagement({ showToast }) {
               <tr>
                 <th style={{ width: 40, textAlign: 'center' }}>STT</th>
                 <th style={{ whiteSpace: 'nowrap' }}>Ngày Giao Hàng</th>
-                <th style={{ textAlign: 'center', width: 75 }}>Số Đơn</th>
+                <th style={{ textAlign: 'center', width: 90 }}>Đơn / Bó</th>
                 <th>Doanh Thu Đơn</th>
                 <th>Tiền Thực Nhận</th>
                 <th>Chi Phí Ngày</th>
+                <th>Thực Nhận − Chi Phí</th>
                 <th>Trạng Thái Tỷ Lệ</th>
-                <th>Phân Bổ Theo Thực Nhận</th>
+                <th>Phân Bổ Lương Ngày</th>
                 <th style={{ textAlign: 'center', width: 95 }}>Thao Tác</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={9} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)' }}>
+                  <td colSpan={10} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)' }}>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                       <Loader2 size={18} className="animate-spin" color="var(--primary)" />
                       <span>Đang tính toán số liệu lương...</span>
@@ -379,12 +417,13 @@ export default function SalaryManagement({ showToast }) {
                 </tr>
               ) : (data?.dailyBreakdown || []).length === 0 ? (
                 <tr>
-                  <td colSpan={9} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)' }}>
+                  <td colSpan={10} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)' }}>
                     Không có dữ liệu phát sinh trong khoảng thời gian đã chọn
                   </td>
                 </tr>
               ) : (
                 data.dailyBreakdown.map((day, idx) => {
+                  const netBase = day.netSalaryBase ?? (day.actualReceived - day.cost);
                   return (
                     <tr key={day.date}>
                       <td style={{ textAlign: 'center', fontWeight: 600, color: 'var(--text-muted)', fontSize: 12 }}>
@@ -394,15 +433,30 @@ export default function SalaryManagement({ showToast }) {
                         <strong style={{ fontSize: 13.5 }}>{day.date}</strong>
                       </td>
                       <td style={{ textAlign: 'center' }}>
-                        <span className="order-qty-tag">{day.orderCount} đơn</span>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                          <span className="order-qty-tag">{day.orderCount} đơn</span>
+                          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                            {day.completedBouquets || 0} bó HT
+                          </span>
+                        </div>
                       </td>
                       <td style={{ color: 'var(--text-muted)' }}>{formatMoney(day.revenue)}</td>
                       <td>
-                        <strong style={{ color: 'var(--primary)', fontSize: 13.5 }}>
+                        <strong style={{ color: 'var(--text-main)', fontSize: 13.5 }}>
                           {formatMoney(day.actualReceived)}
                         </strong>
                       </td>
-                      <td style={{ color: '#c2410c' }}>{formatMoney(day.cost)}</td>
+                      <td>
+                        <div style={{ color: '#c2410c', fontWeight: 600 }}>{formatMoney(day.cost)}</div>
+                        <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+                          {day.completedBouquets || 0} × {formatMoney(day.avgCostPerBouquet ?? data?.kpis?.avgCostPerBouquet ?? 0)}
+                        </div>
+                      </td>
+                      <td>
+                        <strong style={{ color: netBase >= 0 ? 'var(--primary)' : '#e11d48', fontSize: 13.5 }}>
+                          {formatMoney(netBase)}
+                        </strong>
+                      </td>
                       <td>
                         {day.isCustom ? (
                           <span
@@ -439,20 +493,23 @@ export default function SalaryManagement({ showToast }) {
                         <div className="salary-alloc-list">
                           {day.allocations
                             .filter(a => a.isParticipating)
-                            .map(a => (
-                              <div key={a.userId} className="salary-alloc-item">
-                                <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{a.userName}:</span>
-                                <span style={{ color: 'var(--primary)', fontWeight: 700 }}>{a.percentage}%</span>
-                                <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>
-                                  (+{formatMoney(a.receivedShare || a.salary)})
-                                </span>
-                                {a.notes && (
-                                  <span style={{ fontSize: 10.5, color: 'var(--text-light)', fontStyle: 'italic' }}>
-                                    • {a.notes}
+                            .map(a => {
+                              const daySalary = a.salary ?? a.receivedShare ?? 0;
+                              return (
+                                <div key={a.userId} className="salary-alloc-item">
+                                  <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{a.userName}:</span>
+                                  <span style={{ color: 'var(--primary)', fontWeight: 700 }}>{a.percentage}%</span>
+                                  <span style={{ color: daySalary >= 0 ? 'var(--text-muted)' : '#e11d48', fontWeight: 500 }}>
+                                    ({formatSignedMoney(daySalary)})
                                   </span>
-                                )}
-                              </div>
-                            ))}
+                                  {a.notes && (
+                                    <span style={{ fontSize: 10.5, color: 'var(--text-light)', fontStyle: 'italic' }}>
+                                      • {a.notes}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
                           {day.allocations.filter(a => a.isParticipating).length === 0 && (
                             <span style={{ fontSize: 11.5, color: 'var(--text-muted)', fontStyle: 'italic' }}>
                               Chưa có ai nhận
@@ -504,7 +561,9 @@ export default function SalaryManagement({ showToast }) {
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: 0.3 }}>Ngày giao hàng</div>
                   <span style={{ fontWeight: 800, fontSize: 15, color: 'var(--text-main)' }}>{day.date}</span>
-                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>{day.orderCount} đơn hàng</div>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                    {day.orderCount} đơn • {day.completedBouquets || 0} bó hoàn thành
+                  </div>
                 </div>
 
                 <button
@@ -532,37 +591,47 @@ export default function SalaryManagement({ showToast }) {
                 }}
               >
                 <div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>Đơn đặt</div>
-                  <strong style={{ fontSize: 12, color: 'var(--text-muted)' }}>{formatMoney(day.revenue)}</strong>
+                  <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>Thực nhận</div>
+                  <strong style={{ fontSize: 12, color: 'var(--text-main)' }}>{formatMoney(day.actualReceived)}</strong>
                 </div>
                 <div>
-                  <div style={{ color: 'var(--primary)', fontSize: 11, fontWeight: 600 }}>Thực nhận</div>
-                  <strong style={{ fontSize: 12.5, color: 'var(--primary)' }}>{formatMoney(day.actualReceived)}</strong>
-                </div>
-                <div>
-                  <div style={{ color: '#c2410c', fontSize: 11 }}>Chi phí</div>
+                  <div style={{ color: '#c2410c', fontSize: 11 }}>Chi phí ({day.completedBouquets || 0} bó)</div>
                   <strong style={{ fontSize: 12, color: '#c2410c' }}>{formatMoney(day.cost)}</strong>
+                </div>
+                <div>
+                  <div style={{ color: 'var(--primary)', fontSize: 11, fontWeight: 600 }}>Cơ sở lương</div>
+                  <strong
+                    style={{
+                      fontSize: 12.5,
+                      color: (day.netSalaryBase ?? (day.actualReceived - day.cost)) >= 0 ? 'var(--primary)' : '#e11d48'
+                    }}
+                  >
+                    {formatMoney(day.netSalaryBase ?? (day.actualReceived - day.cost))}
+                  </strong>
                 </div>
               </div>
 
               {/* Split list */}
               <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px dashed var(--border-light)' }}>
                 <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 4 }}>
-                  Phân chia theo thực nhận ({day.isCustom ? 'Đã tùy biến' : 'Mặc định'}):
+                  Phân bổ lương ngày ({day.isCustom ? 'Đã tùy biến' : 'Mặc định'}):
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {day.allocations
                     .filter(a => a.isParticipating)
-                    .map(a => (
-                      <div key={a.userId} style={{ fontSize: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span>
-                          <strong>{a.userName}</strong> ({a.percentage}%)
-                        </span>
-                        <strong style={{ color: 'var(--primary)' }}>
-                          +{formatMoney(a.receivedShare || a.salary)}
-                        </strong>
-                      </div>
-                    ))}
+                    .map(a => {
+                      const daySalary = a.salary ?? a.receivedShare ?? 0;
+                      return (
+                        <div key={a.userId} style={{ fontSize: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span>
+                            <strong>{a.userName}</strong> ({a.percentage}%)
+                          </span>
+                          <strong style={{ color: daySalary >= 0 ? 'var(--primary)' : '#e11d48' }}>
+                            {formatSignedMoney(daySalary)}
+                          </strong>
+                        </div>
+                      );
+                    })}
                   {day.allocations.filter(a => a.isParticipating).length === 0 && (
                     <span style={{ fontSize: 11.5, color: 'var(--text-muted)', fontStyle: 'italic' }}>
                       Chưa có ai nhận

@@ -20,7 +20,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { salaryApi } from '../../api';
-import { formatMoney } from '../../utils/format';
+import { formatMoney, formatSignedMoney } from '../../utils/format';
 
 export default function DailyAllocationModal({ isOpen, dayData, onClose, onSaved, showToast }) {
   const [allocations, setAllocations] = useState([]);
@@ -39,14 +39,16 @@ export default function DailyAllocationModal({ isOpen, dayData, onClose, onSaved
     setAllocations(initial);
   }, [isOpen, dayData]);
 
-  if (!isOpen || !dayData) return null;
-
   const totalPercentage = useMemo(() => {
     return allocations.reduce((sum, a) => {
       if (!a.isParticipating) return sum;
       return sum + (parseFloat(a.percentage) || 0);
     }, 0);
   }, [allocations]);
+
+  if (!isOpen || !dayData) return null;
+
+  const netSalaryBase = dayData.netSalaryBase ?? ((dayData.actualReceived ?? 0) - (dayData.cost ?? 0));
 
   const isValid100 = Math.abs(totalPercentage - 100) < 0.05;
 
@@ -186,25 +188,20 @@ export default function DailyAllocationModal({ isOpen, dayData, onClose, onSaved
           >
             <div>
               <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                <ShoppingBag size={11} /> Đơn Hàng
+                <ShoppingBag size={11} /> Đơn / Bó HT
               </div>
               <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-main)', marginTop: 2 }}>
                 {dayData.orderCount} đơn
+                <span style={{ fontSize: 11.5, fontWeight: 500, color: 'var(--text-muted)', marginLeft: 4 }}>
+                  ({dayData.completedBouquets || 0} bó)
+                </span>
               </div>
             </div>
             <div>
               <div style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                <TrendingUp size={11} /> Doanh Thu Đơn
-              </div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-muted)', marginTop: 2 }}>
-                {formatMoney(dayData.revenue)}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: 11, color: 'var(--primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
                 <Wallet size={11} /> Tiền Thực Nhận
               </div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--primary)', marginTop: 2 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-main)', marginTop: 2 }}>
                 {formatMoney(dayData.actualReceived ?? dayData.revenue)}
               </div>
             </div>
@@ -223,12 +220,20 @@ export default function DailyAllocationModal({ isOpen, dayData, onClose, onSaved
                 {formatMoney(dayData.cost)}
               </div>
             </div>
+            <div>
+              <div style={{ fontSize: 11, color: 'var(--primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
+                <TrendingUp size={11} /> Thực Nhận − Chi Phí
+              </div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: netSalaryBase >= 0 ? 'var(--primary)' : '#e11d48', marginTop: 2 }}>
+                {formatMoney(netSalaryBase)}
+              </div>
+            </div>
           </div>
 
           {/* Allocation Action Bar */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 600 }}>Phân Bổ Tỷ Lệ (Theo Thực Nhận):</span>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>Phân Bổ Tỷ Lệ (Thực Nhận − Chi Phí):</span>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -264,9 +269,8 @@ export default function DailyAllocationModal({ isOpen, dayData, onClose, onSaved
           {/* Allocation List */}
           <div className="daily-allocation-list" style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 350, overflowY: 'auto' }}>
             {allocations.map((a, idx) => {
-              const baseReceived = dayData.actualReceived ?? dayData.revenue ?? 0;
               const estimatedSalary = a.isParticipating
-                ? Math.round(baseReceived * ((parseFloat(a.percentage) || 0) / 100))
+                ? Math.round(netSalaryBase * ((parseFloat(a.percentage) || 0) / 100))
                 : 0;
 
               return (
@@ -336,14 +340,14 @@ export default function DailyAllocationModal({ isOpen, dayData, onClose, onSaved
                       </div>
 
                       <div style={{ minWidth: 110, textAlign: 'right' }}>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Thực nhận chia</div>
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Lương ngày</div>
                         <strong
                           style={{
                             fontSize: 13.5,
-                            color: 'var(--primary)'
+                            color: estimatedSalary >= 0 ? 'var(--primary)' : '#e11d48'
                           }}
                         >
-                          {a.isParticipating ? `+${formatMoney(estimatedSalary)}` : '0 đ'}
+                          {a.isParticipating ? formatSignedMoney(estimatedSalary) : '0 đ'}
                         </strong>
                       </div>
                     </div>
@@ -390,7 +394,7 @@ export default function DailyAllocationModal({ isOpen, dayData, onClose, onSaved
           >
             <Info size={14} color="var(--primary)" style={{ flexShrink: 0 }} />
             <span>
-              Tỷ lệ % được tính trực tiếp trên <strong>Tiền thực nhận</strong> trong ngày. Vốn và chi phí sẽ được gom chia đều ở bảng tổng kết kỳ theo quy định.
+              Tỷ lệ % được tính trên <strong>(Tiền thực nhận − Chi phí ngày)</strong>. Tổng lương trong kỳ là tổng tiền lương của từng ngày.
             </span>
           </div>
         </div>
