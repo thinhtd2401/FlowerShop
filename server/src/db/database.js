@@ -15,8 +15,8 @@ if (!fs.existsSync(dataDir)) {
 
 const db = new Database(DB_PATH);
 
-// Enable WAL mode for better performance
-db.pragma('journal_mode = WAL');
+// Use DELETE journal mode so all writes flush directly into flowershop.db (no pending -wal file missed by Git)
+db.pragma('journal_mode = DELETE');
 db.pragma('foreign_keys = ON');
 
 // Create tables if not exist
