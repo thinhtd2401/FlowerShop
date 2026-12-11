@@ -37,6 +37,10 @@
   --status-ready-text: #1d4ed8;
   --status-ready-border: #bfdbfe;
 
+  --status-delivering-bg: #f5f3ff;
+  --status-delivering-text: #6d28d9;
+  --status-delivering-border: #ddd6fe;
+
   --status-completed-bg: #ecfdf5;
   --status-completed-text: #047857;
   --status-completed-border: #a7f3d0;
@@ -104,6 +108,10 @@
   --status-ready-bg: #152747;
   --status-ready-text: #60a5fa;
   --status-ready-border: #1e3a8a;
+
+  --status-delivering-bg: #261a42;
+  --status-delivering-text: #c4b5fd;
+  --status-delivering-border: #5b21b6;
 
   --status-completed-bg: #113324;
   --status-completed-text: #34d399;

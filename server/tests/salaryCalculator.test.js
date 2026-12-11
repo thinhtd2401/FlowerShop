@@ -140,3 +140,27 @@ test('handles zero completed bouquets safely without NaN and splits negative day
   assert.equal(resNeg.userSummaries.find(u => u.id === 'u1').totalSalary, -50000);
   assert.equal(resNeg.userSummaries.find(u => u.id === 'u2').totalSalary, -50000);
 });
+
+test('treats delivering orders like pending/ready (deposit only, excluded from completed bouquets)', () => {
+  const orders = [
+    { id: 'o1', delivery_date: '14/10/2026', status: 'completed', quantity: 1, total_amount: 500000, deposit_amount: 500000 },
+    { id: 'o2', delivery_date: '14/10/2026', status: 'delivering', quantity: 2, total_amount: 600000, deposit_amount: 200000 }
+  ];
+  const expenses = [
+    { id: 'e1', date: '14/10/2026', total_cost: 100000 }
+  ];
+
+  const result = calculateSalaryOverview({
+    allUsers: users,
+    allOrders: orders,
+    allExpenses: expenses,
+    configByDate: {},
+    sortedDates: ['14/10/2026']
+  });
+
+  assert.equal(result.kpis.totalCompletedBouquets, 1);
+  assert.equal(result.kpis.totalActualReceived, 700000);
+  assert.equal(result.dailyBreakdown[0].actualReceived, 700000);
+  assert.equal(result.dailyBreakdown[0].cost, 100000);
+  assert.equal(result.dailyBreakdown[0].netSalaryBase, 600000);
+});

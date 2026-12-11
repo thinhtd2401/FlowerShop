@@ -565,6 +565,7 @@ export default function OrderModal({ isOpen, order, onClose, onSave, onDelete })
                 >
                   <option value="pending">Chờ cắm hoa</option>
                   <option value="ready">Đã bó xong</option>
+                  <option value="delivering">Đang giao</option>
                   <option value="completed">Đã giao (Thu đủ)</option>
                   <option value="cancelled">Đã hủy</option>
                 </select>

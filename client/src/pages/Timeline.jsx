@@ -46,7 +46,7 @@ export default function Timeline({ orders, onUpdateStatus, onOpenGallery, onEdit
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
-  // Status Filter: 'all' | 'pending' | 'ready' | 'completed' | 'cancelled'
+  // Status Filter: 'all' | 'pending' | 'ready' | 'delivering' | 'completed' | 'cancelled'
   const [statusFilter, setStatusFilter] = useState('all');
 
   // Channel Filter: 'all' | 'Zalo' | 'Facebook' | 'Thread' | 'Instagram' | 'Điện thoại' | 'Tại tiệm'
@@ -136,6 +136,7 @@ export default function Timeline({ orders, onUpdateStatus, onOpenGallery, onEdit
     let totalBouquets = 0;
     let pendingCount = 0;
     let readyCount = 0;
+    let deliveringCount = 0;
     let completedCount = 0;
     let cancelledCount = 0;
 
@@ -147,6 +148,7 @@ export default function Timeline({ orders, onUpdateStatus, onOpenGallery, onEdit
       }
       if (o.status === 'pending') pendingCount++;
       else if (o.status === 'ready') readyCount++;
+      else if (o.status === 'delivering') deliveringCount++;
       else if (o.status === 'completed') completedCount++;
       else if (o.status === 'cancelled') cancelledCount++;
     });
@@ -156,6 +158,7 @@ export default function Timeline({ orders, onUpdateStatus, onOpenGallery, onEdit
       totalBouquets,
       pendingCount,
       readyCount,
+      deliveringCount,
       completedCount,
       cancelledCount
     };
@@ -231,6 +234,7 @@ export default function Timeline({ orders, onUpdateStatus, onOpenGallery, onEdit
       let dailyBouquets = 0;
       let pendingCount = 0;
       let readyCount = 0;
+      let deliveringCount = 0;
       let completedCount = 0;
       let cancelledCount = 0;
       let totalAmount = 0;
@@ -243,6 +247,7 @@ export default function Timeline({ orders, onUpdateStatus, onOpenGallery, onEdit
         }
         if (o.status === 'pending') pendingCount++;
         else if (o.status === 'ready') readyCount++;
+        else if (o.status === 'delivering') deliveringCount++;
         else if (o.status === 'completed') completedCount++;
         else if (o.status === 'cancelled') cancelledCount++;
       });
@@ -252,6 +257,7 @@ export default function Timeline({ orders, onUpdateStatus, onOpenGallery, onEdit
         totalBouquets: dailyBouquets,
         pendingCount,
         readyCount,
+        deliveringCount,
         completedCount,
         cancelledCount,
         totalAmount
@@ -454,6 +460,18 @@ export default function Timeline({ orders, onUpdateStatus, onOpenGallery, onEdit
 
             <button
               type="button"
+              className={`timeline-status-pill ${statusFilter === 'delivering' ? 'active' : ''}`}
+              data-status="delivering"
+              onClick={() => setStatusFilter('delivering')}
+              title="Chỉ xem đơn đang trên đường giao"
+            >
+              <Truck size={12} />
+              <span>Đang giao</span>
+              <span className="pill-count">{macroSummary.deliveringCount}</span>
+            </button>
+
+            <button
+              type="button"
               className={`timeline-status-pill ${statusFilter === 'completed' ? 'active' : ''}`}
               data-status="completed"
               onClick={() => setStatusFilter('completed')}
@@ -548,6 +566,11 @@ export default function Timeline({ orders, onUpdateStatus, onOpenGallery, onEdit
           <div className="macro-item ready">
             <Sparkles size={13} />
             <span>Đã cắm: <strong>{macroSummary.readyCount}</strong></span>
+          </div>
+          <div className="macro-divider" />
+          <div className="macro-item delivering">
+            <Truck size={13} />
+            <span>Đang giao: <strong>{macroSummary.deliveringCount}</strong></span>
           </div>
           <div className="macro-divider" />
           <div className="macro-item completed">
@@ -672,6 +695,11 @@ export default function Timeline({ orders, onUpdateStatus, onOpenGallery, onEdit
                     <span>{metrics.readyCount} đã cắm</span>
                   </span>
 
+                  <span className="daily-kpi-chip delivering" title="Đơn đang trên đường giao tới khách">
+                    <Truck size={12} />
+                    <span>{metrics.deliveringCount} đang giao</span>
+                  </span>
+
                   <span className="daily-kpi-chip completed" title="Đơn đã giao thành công">
                     <CheckCircle2 size={12} />
                     <span>{metrics.completedCount} đã giao</span>
@@ -789,6 +817,7 @@ export default function Timeline({ orders, onUpdateStatus, onOpenGallery, onEdit
                           >
                             <option value="pending">Chờ cắm hoa</option>
                             <option value="ready">Đã bó xong</option>
+                            <option value="delivering">Đang giao</option>
                             <option value="completed">Đã giao</option>
                             <option value="cancelled">Đã hủy</option>
                           </select>

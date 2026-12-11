@@ -60,6 +60,12 @@ body {
   border: 1px solid var(--status-ready-border);
 }
 
+.status-delivering {
+  background: var(--status-delivering-bg);
+  color: var(--status-delivering-text);
+  border: 1px solid var(--status-delivering-border);
+}
+
 .status-completed {
   background: var(--status-completed-bg);
   color: var(--status-completed-text);

@@ -129,6 +129,7 @@ export default function Dashboard({ onNavigate, refreshTrigger }) {
   const STATUS_LABELS = {
     pending: 'Chờ cắm hoa',
     ready: 'Đã bó xong',
+    delivering: 'Đang giao',
     completed: 'Đã giao',
     cancelled: 'Đã hủy'
   };
@@ -374,7 +375,7 @@ export default function Dashboard({ onNavigate, refreshTrigger }) {
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
               <span>Đang chờ cắm &amp; chờ giao</span>
               <span id="pctPending" style={{ color: '#d97706' }}>
-                {pendingPct}% ({(statusCounts.pending || 0) + (statusCounts.ready || 0)} đơn)
+                {pendingPct}% ({(statusCounts.pending || 0) + (statusCounts.ready || 0) + (statusCounts.delivering || 0)} đơn)
               </span>
             </div>
             <div style={{ height: 10, background: 'var(--bg-muted)', borderRadius: 6, overflow: 'hidden' }}>

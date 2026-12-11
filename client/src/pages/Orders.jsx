@@ -38,6 +38,7 @@ const STATUS_LABELS = {
   all: 'Tất cả',
   pending: 'Chờ cắm',
   ready: 'Đã bó xong',
+  delivering: 'Đang giao',
   completed: 'Đã giao',
   cancelled: 'Đã hủy'
 };
@@ -104,6 +105,7 @@ export default function Orders({ orders, searchQuery, onEditOrder, onUpdateStatu
     all: orders.filter(o => o.status !== 'cancelled').length,
     pending: orders.filter(o => o.status === 'pending').length,
     ready: orders.filter(o => o.status === 'ready').length,
+    delivering: orders.filter(o => o.status === 'delivering').length,
     completed: orders.filter(o => o.status === 'completed').length,
     cancelled: orders.filter(o => o.status === 'cancelled').length,
   }), [orders]);
@@ -194,7 +196,7 @@ export default function Orders({ orders, searchQuery, onEditOrder, onUpdateStatu
       {/* Filter Bar */}
       <div className="filter-bar">
         <div className="filter-tabs">
-          {['all', 'pending', 'ready', 'completed', 'cancelled'].map(status => (
+          {['all', 'pending', 'ready', 'delivering', 'completed', 'cancelled'].map(status => (
             <button key={status}
               className={`filter-tab ${filterStatus === status ? 'active' : ''}`}
               data-status={status}
@@ -582,6 +584,7 @@ export default function Orders({ orders, searchQuery, onEditOrder, onUpdateStatu
                       style={{ border: 'none', cursor: 'pointer', appearance: 'auto', minWidth: 120 }}>
                       <option value="pending">Chờ cắm hoa</option>
                       <option value="ready">Đã bó xong</option>
+                      <option value="delivering">Đang giao</option>
                       <option value="completed">Đã giao</option>
                       <option value="cancelled">Đã hủy</option>
                     </select>
@@ -642,6 +645,7 @@ export default function Orders({ orders, searchQuery, onEditOrder, onUpdateStatu
                   style={{ border: 'none', cursor: 'pointer', fontSize: 11.5, padding: '3px 8px' }}>
                   <option value="pending">Chờ cắm hoa</option>
                   <option value="ready">Đã bó xong</option>
+                  <option value="delivering">Đang giao</option>
                   <option value="completed">Đã giao</option>
                   <option value="cancelled">Đã hủy</option>
                 </select>

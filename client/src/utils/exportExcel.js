@@ -80,6 +80,7 @@ export function exportToExcel(orders = [], expenses = []) {
   const statusLabels = {
     pending: 'Chờ cắm hoa',
     ready: 'Đã bó xong',
+    delivering: 'Đang giao',
     completed: 'Đã giao',
     cancelled: 'Đã hủy'
   };

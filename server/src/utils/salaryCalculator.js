@@ -11,14 +11,14 @@
 
 /**
  * Compute cash actually received for an order.
- * Completed orders count 100% of total_amount; pending/ready orders count deposit_amount.
+ * Completed orders count 100% of total_amount; pending/ready/delivering orders count deposit_amount.
  * @param {object} order
  * @returns {number}
  */
 function calculateOrderActualReceived(order) {
   if (!order) return 0;
   if (order.status === 'completed') return order.total_amount || 0;
-  if (order.status === 'pending' || order.status === 'ready') return order.deposit_amount || 0;
+  if (order.status === 'pending' || order.status === 'ready' || order.status === 'delivering') return order.deposit_amount || 0;
   return 0;
 }
 

@@ -22,6 +22,7 @@ export function formatDate(dateStr) {
 export const STATUS_MAP = {
   pending: { label: 'Chờ cắm', className: 'status-pending' },
   ready: { label: 'Đã bó xong', className: 'status-ready' },
+  delivering: { label: 'Đang giao', className: 'status-delivering' },
   completed: { label: 'Đã giao', className: 'status-completed' },
   cancelled: { label: 'Đã hủy', className: 'status-cancelled' },
 };

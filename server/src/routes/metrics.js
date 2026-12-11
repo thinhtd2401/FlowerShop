@@ -90,12 +90,12 @@ router.get('/', (req, res) => {
     // Cash collected (chỉ tính đơn hiệu lực)
     const actualCollectedCash = activeOrders.reduce((sum, o) => {
       if (o.status === 'completed') return sum + o.total_amount;
-      if (o.status === 'pending' || o.status === 'ready') return sum + (o.deposit_amount || 0);
+      if (o.status === 'pending' || o.status === 'ready' || o.status === 'delivering') return sum + (o.deposit_amount || 0);
       return sum;
     }, 0);
 
     // Pending orders metrics (chỉ tính đơn hiệu lực)
-    const pendingOrders = activeOrders.filter(o => o.status === 'pending' || o.status === 'ready');
+    const pendingOrders = activeOrders.filter(o => o.status === 'pending' || o.status === 'ready' || o.status === 'delivering');
     const pendingDeposit = pendingOrders.reduce((sum, o) => sum + (o.deposit_amount || 0), 0);
     const pendingRevenue = pendingOrders.reduce((sum, o) => sum + (o.total_amount || 0), 0);
     const pendingCollection = pendingOrders.reduce((sum, o) => sum + (o.remaining_amount || 0), 0);
@@ -110,6 +110,7 @@ router.get('/', (req, res) => {
       totalAll: orders.length,
       pending: activeOrders.filter(o => o.status === 'pending').length,
       ready: activeOrders.filter(o => o.status === 'ready').length,
+      delivering: activeOrders.filter(o => o.status === 'delivering').length,
       completed: activeOrders.filter(o => o.status === 'completed').length,
       cancelled: orders.filter(o => o.status === 'cancelled').length
     };
